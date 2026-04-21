@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} ({{ company.ticker }}) — CTF's Market{% endblock %}
+{% block description %}View stock analytics, charts, and predictions for {{ company.name }}.{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+
+  <!-- Back button -->
+  <a href="{{ url_for('companies') }}" class="back-link">← Back to Market</a>
+
+  <!-- Company Header -->
+  <div class="dash-header">
+    <div class="dash-logo" style="background: {{ company.logo_bg }}; color: {{ company.logo_color }}">
+      {{ company.ticker[0] }}
+    </div>
+    <div class="dash-company-info">
+      <h1 class="dash-company-name">{{ company.name }}
+        <span class="dash-ticker">{{ company.ticker }}</span>
+      </h1>
+      <p class="dash-description">{{ company.description }}</p>
+      <span class="dash-sector-badge">{{ company.sector }}</span>
+    </div>
+    <div class="dash-price-block">
+      <div class="dash-price">${{ "%.2f"|format(company.price) }}</div>
+      <div class="dash-change {{ 'up' if company.change_pct >= 0 else 'down' }}">
+        {{ '+' if company.change_pct >= 0 else '' }}${{ "%.2f"|format(company.change_val|abs) }}
+        ({{ '+' if company.change_pct >= 0 else '' }}{{ "%.2f"|format(company.change_pct) }}%)
+      </div>
+      <div class="dash-price-label">Today's Change</div>
+    </div>
+  </div>
+
+  <!-- Key Metrics Row -->
+  <div class="metrics-row">
+    <div class="metric-card">
+      <div class="metric-label">Market Cap</div>
+      <div class="metric-value">{{ company.market_cap }}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">52W High</div>
+      <div class="metric-value up">${{ "%.2f"|format(company.week52_high) }}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">52W Low</div>
+      <div class="metric-value down">${{ "%.2f"|format(company.week52_low) }}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Volume</div>
+      <div class="metric-value">{{ company.volume }}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">P/E Ratio</div>
+      <div class="metric-value">{{ company.pe_ratio if company.pe_ratio else 'N/A' }}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Beta</div>
+      <div class="metric-value">{{ company.beta }}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Dividend Yield</div>
+      <div class="metric-value">{{ company.dividend }}%</div>
+    </div>
+  </div>
+
+  <!-- Charts Row 1: Bar + Pie -->
+  <div class="charts-row">
+    <div class="chart-card wide">
+      <div class="chart-card-header">
+        <h2 class="chart-title">📊 Monthly Stock High vs Low</h2>
+        <span class="chart-subtitle">Last 12 months — USD</span>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="barChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <h2 class="chart-title">🥧 Revenue Segments</h2>
+        <span class="chart-subtitle">Product / Revenue breakdown</span>
+      </div>
+      <div class="chart-wrapper pie-wrapper">
+        <canvas id="pieChart"></canvas>
+      </div>
+      <div class="pie-legend" id="pie-legend"></div>
+    </div>
+  </div>
+
+  <!-- Charts Row 2: Line (price history + prediction) -->
+  <div class="charts-row">
+    <div class="chart-card full">
+      <div class="chart-card-header">
+        <h2 class="chart-title">📈 Price History &amp; Prediction</h2>
+        <div class="chart-legend-inline">
+          <span class="legend-dot teal"></span> Historical
+          <span class="legend-dot gold" style="margin-left:16px"></span> Predicted
+        </div>
+      </div>
+      <div class="chart-wrapper tall">
+        <canvas id="lineChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Products Table -->
+  <div class="products-section">
+    <h2 class="section-title">🏷️ Product Segments</h2>
+    <div class="products-grid">
+      {% for p in company.products %}
+      <div class="product-item">
+        <div class="product-bar-bg">
+          <div class="product-bar-fill" style="width: {{ p.pct }}%"></div>
+        </div>
+        <div class="product-row">
+          <span class="product-name">{{ p.name }}</span>
+          <span class="product-pct">{{ p.pct }}%</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const company = {{ company | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

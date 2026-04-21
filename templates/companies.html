@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}CTF's Market — Companies{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-inner">
+    <h1 class="page-title">Market <span class="accent">Overview</span></h1>
+    <p class="page-subtitle">Browse {{ companies|length }} companies sorted alphabetically. Click any card to view full analytics.</p>
+  </div>
+  <div class="search-row">
+    <div class="search-wrapper">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search-input" class="search-input" placeholder="Search company or ticker..." />
+    </div>
+    <div class="filter-row">
+      <button class="filter-btn active" data-sector="all">All</button>
+      <button class="filter-btn" data-sector="Technology">Tech</button>
+      <button class="filter-btn" data-sector="Financials">Finance</button>
+      <button class="filter-btn" data-sector="Healthcare">Health</button>
+      <button class="filter-btn" data-sector="Energy">Energy</button>
+      <button class="filter-btn" data-sector="Consumer Staples">Staples</button>
+      <button class="filter-btn" data-sector="Consumer Discretionary">Discretionary</button>
+      <button class="filter-btn" data-sector="Industrials">Industrial</button>
+      <button class="filter-btn" data-sector="Automotive">Auto</button>
+    </div>
+  </div>
+</div>
+
+<div class="companies-grid" id="companies-grid">
+  {% for c in companies %}
+  <a href="{{ url_for('company_detail', ticker=c.ticker) }}" class="company-card" data-sector="{{ c.sector }}" data-name="{{ c.name }}" data-ticker="{{ c.ticker }}">
+    <div class="card-top">
+      <div class="company-logo" style="background: {{ c.logo_bg }}; color: {{ c.logo_color }}">
+        {{ c.ticker[0] }}
+      </div>
+      <div class="company-meta">
+        <div class="company-name">{{ c.name }}</div>
+        <div class="company-ticker">{{ c.ticker }}</div>
+      </div>
+      <div class="sector-badge">{{ c.sector }}</div>
+    </div>
+    <div class="card-price-row">
+      <span class="company-price">${{ "%.2f"|format(c.price) }}</span>
+      <span class="company-change {{ 'change-up' if c.change_pct >= 0 else 'change-down' }}">
+        {{ '+' if c.change_pct >= 0 else '' }}{{ "%.2f"|format(c.change_pct) }}%
+      </span>
+    </div>
+    <div class="card-stats">
+      <div class="card-stat">
+        <span class="stat-label">Mkt Cap</span>
+        <span class="stat-value">{{ c.market_cap }}</span>
+      </div>
+      <div class="card-stat">
+        <span class="stat-label">52W High</span>
+        <span class="stat-value">${{ "%.2f"|format(c.week52_high) }}</span>
+      </div>
+      <div class="card-stat">
+        <span class="stat-label">52W Low</span>
+        <span class="stat-value">${{ "%.2f"|format(c.week52_low) }}</span>
+      </div>
+    </div>
+    <div class="card-footer">
+      <span class="view-detail">View Analytics →</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="no-results hidden" id="no-results">
+  <span>😔</span>
+  <p>No companies found matching your search.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const searchInput = document.getElementById('search-input');
+  const grid = document.getElementById('companies-grid');
+  const cards = document.querySelectorAll('.company-card');
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const noResults = document.getElementById('no-results');
+  let activeSector = 'all';
+
+  function filterCards() {
+    const q = searchInput.value.toLowerCase();
+    let visible = 0;
+    cards.forEach(card => {
+      const name = card.dataset.name.toLowerCase();
+      const ticker = card.dataset.ticker.toLowerCase();
+      const sector = card.dataset.sector;
+      const matchSearch = name.includes(q) || ticker.includes(q);
+      const matchSector = activeSector === 'all' || sector === activeSector;
+      if (matchSearch && matchSector) {
+        card.classList.remove('hidden');
+        visible++;
+      } else {
+        card.classList.add('hidden');
+      }
+    });
+    noResults.classList.toggle('hidden', visible > 0);
+  }
+
+  searchInput.addEventListener('input', filterCards);
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeSector = btn.dataset.sector;
+      filterCards();
+    });
+  });
+
+  // Stagger animation on load
+  cards.forEach((card, i) => {
+    card.style.animationDelay = `${i * 0.05}s`;
+  });
+</script>
+{% endblock %}
